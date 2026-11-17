@@ -75,7 +75,13 @@ export function PharmacyBanner() {
               <input
                 type="text"
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setSearch(v);
+                  const q = v.trim().toLowerCase();
+                  const m = q ? (pharmacies ?? []).filter((p) => p.name.toLowerCase().includes(q) || (p.address ?? "").toLowerCase().includes(q)) : [];
+                  setSelected(m.length === 1 ? m[0].id : "");
+                }}
                 placeholder="Search pharmacies by name or address…"
                 className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
               />
@@ -84,13 +90,9 @@ export function PharmacyBanner() {
                   value={selected}
                   onChange={(e) => setSelected(e.target.value)}
                   aria-label="Select your pharmacy"
-                  size={Math.min(6, Math.max(3, (pharmacies?.filter((p) => {
-                    const q = search.trim().toLowerCase();
-                    if (!q) return true;
-                    return p.name.toLowerCase().includes(q) || (p.address ?? "").toLowerCase().includes(q);
-                  }).length ?? 0) + 1))}
                   className="min-w-[220px] flex-1 rounded-lg border border-input bg-background px-3 py-2 text-sm"
                 >
+                  <option value="">Choose your pharmacy…</option>
                   {pharmacies
                     ?.filter((p) => {
                       const q = search.trim().toLowerCase();
