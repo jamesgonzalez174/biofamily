@@ -5,7 +5,6 @@ import { Search, Sparkles, ChevronRight, Package, FileDown } from "lucide-react"
 import { toast } from "sonner";
 import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
-import { downloadProductsPdf } from "@/lib/products-pdf";
 
 export const Route = createFileRoute("/_authenticated/products")({
   component: ProductsPage,
@@ -44,6 +43,7 @@ function ProductsPage() {
     if (!filtered.length) return toast.error("Nothing to export");
     setExporting(true);
     try {
+      const { downloadProductsPdf } = await import("@/lib/products-pdf");
       await downloadProductsPdf(filtered);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Export failed");

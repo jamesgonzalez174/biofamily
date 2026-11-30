@@ -9,7 +9,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { updateRedemptionStatus } from "@/lib/redemption.functions";
 import { logAdminAction } from "@/lib/admin.functions";
 import { toCSV, downloadCSV } from "@/lib/csv";
-import { downloadFulfillmentPdf } from "@/lib/fulfillment-pdf";
 
 export const Route = createFileRoute("/_authenticated/admin/fulfillment")({
   component: Fulfillment,
@@ -115,6 +114,7 @@ function Fulfillment() {
 
   const exportPDF = async () => {
     const rows = await fetchExportRows();
+    const { downloadFulfillmentPdf } = await import("@/lib/fulfillment-pdf");
     downloadFulfillmentPdf(rows, `fulfillment-${new Date().toISOString().slice(0, 10)}.pdf`);
   };
 

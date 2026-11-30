@@ -48,42 +48,77 @@ export const Route = createFileRoute("/api/public/hooks/points-expiry-reminders"
           month: "short", day: "numeric", year: "numeric",
         });
 
-        const { data: users, error } = await supabaseAdmin
-          .from("profiles")
-          .select("id, email, full_name, points_balance")
-          .gt("points_balance", 0);
-        if (error) {
-          return json({ ran: false, error: error.message }, 500);
-        }
+        const PAGE = 500;
+        const CONCURRENCY = 5;
+        let sent = 0, skipped = 0, failed = 0, total = 0;
 
-        let sent = 0, skipped = 0, failed = 0;
-        for (const u of users ?? []) {
-          if (!u.email) { skipped++; continue; }
-          const messageId = `expiry-${u.id}-${expireISO}-${bucket.key}`;
+        for (let from = 0; ; from += PAGE) {
+          const { data: users, error } = await supabaseAdmin
+            .from("profiles")
+            .select("id, email, full_name, points_balance")
+            .gt("points_balance", 0)
+            .order("id", { ascending: true })
+            .range(from, from + PAGE - 1);
+          if (error) {
+            return json({ ran: false, error: error.message, sent, skipped, failed, total }, 500);
+          }
+          const page: any[] = users ?? [];
+          total += page.length;
 
-          // Dedup: if any row exists with this deterministic id, skip
-          const { data: prior } = await supabaseAdmin
-            .from("email_send_log").select("id").eq("message_id", messageId).limit(1).maybeSingle();
-          if (prior) { skipped++; continue; }
+          const withEmail = page.filter((u) => u.email);
+          skipped += page.length - withEmail.length;
 
-          const res = await sendTransactionalEmailServer({
-            templateName: "points-expiring",
-            recipientEmail: u.email,
-            messageId,
-            idempotencyKey: messageId,
-            templateData: {
-              name: u.full_name ?? undefined,
-              points: u.points_balance,
-              daysLeft: bucket.days,
-              expireDate: expireLabel,
-            },
+          // One lookup per page: who already got this reminder?
+          const idFor = (u: any) => `expiry-${u.id}-${expireISO}-${bucket.key}`;
+          const already = new Set<string>();
+          if (withEmail.length) {
+            const { data: prior, error: priorErr } = await supabaseAdmin
+              .from("email_send_log")
+              .select("message_id")
+              .in("message_id", withEmail.map(idFor));
+            if (priorErr) {
+              return json({ ran: false, error: priorErr.message, sent, skipped, failed, total }, 500);
+            }
+            for (const r of prior ?? []) already.add(String(r.message_id));
+          }
+
+          const queue = withEmail.filter((u) => {
+            if (already.has(idFor(u))) { skipped++; return false; }
+            return true;
           });
-          if (res.ok) sent++;
-          else if (res.reason === "suppressed") skipped++;
-          else failed++;
+
+          let next = 0;
+          const worker = async () => {
+            while (next < queue.length) {
+              const u = queue[next++];
+              const messageId = idFor(u);
+              try {
+                const res = await sendTransactionalEmailServer({
+                  templateName: "points-expiring",
+                  recipientEmail: u.email,
+                  messageId,
+                  idempotencyKey: messageId,
+                  templateData: {
+                    name: u.full_name ?? undefined,
+                    points: u.points_balance,
+                    daysLeft: bucket.days,
+                    expireDate: expireLabel,
+                  },
+                });
+                if (res.ok) sent++;
+                else if (res.reason === "suppressed") skipped++;
+                else failed++;
+              } catch {
+                failed++;
+              }
+            }
+          };
+          await Promise.all(Array.from({ length: Math.min(CONCURRENCY, queue.length) }, worker));
+
+          if (page.length < PAGE) break;
         }
 
-        return json({ ran: true, bucket: bucket.key, daysLeft, sent, skipped, failed, total: users?.length ?? 0 });
+        return json({ ran: true, bucket: bucket.key, daysLeft, sent, skipped, failed, total });
       },
     },
   },

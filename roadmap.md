@@ -12,3 +12,11 @@
 
 # Security maintenance
 - [x] Update the PDF dependency's sanitizer to the patched version and verify the scan.
+# Performance fixes (Nov 30)
+- [x] 1 Persistent app shell
+- [x] 2 PointsNotifier deps + invalidation
+- [x] 3 auth-context only on user id change
+- [x] 4 Lazy-load jsPDF
+- [x] 5 zoho-sync paging + contact call count
+- [x] 6 expiry reminders paging/batching
+- [x] 7 Dashboard column selects

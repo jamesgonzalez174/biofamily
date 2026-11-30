@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { AppShellLayout } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 
 // User id already verified with Supabase Auth in this page session.
@@ -21,5 +22,9 @@ export const Route = createFileRoute("/_authenticated")({
     }
     verifiedUserId = user.id;
   },
-  component: () => <Outlet />,
+  component: () => (
+    <AppShellLayout>
+      <Outlet />
+    </AppShellLayout>
+  ),
 });

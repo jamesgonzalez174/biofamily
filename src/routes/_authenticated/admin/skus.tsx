@@ -7,7 +7,6 @@ import { Plus, Trash2, Search, Sparkles, ImagePlus, X, FileDown } from "lucide-r
 import { AppShell } from "@/components/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { logAdminAction } from "@/lib/admin.functions";
-import { downloadProductsPdf } from "@/lib/products-pdf";
 
 
 export const Route = createFileRoute("/_authenticated/admin/skus")({
@@ -151,6 +150,7 @@ function SkusPage() {
             if (!filtered.length) return toast.error("Nothing to export");
             setExporting(true);
             try {
+              const { downloadProductsPdf } = await import("@/lib/products-pdf");
               await downloadProductsPdf(filtered as any);
             } catch (e) {
               toast.error(e instanceof Error ? e.message : "Export failed");

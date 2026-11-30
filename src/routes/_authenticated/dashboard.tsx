@@ -32,7 +32,7 @@ function Dashboard() {
     queryKey: ["ledger", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data } = await supabase.from("points_ledger").select("*").eq("user_id", user!.id).order("created_at", { ascending: false }).limit(5);
+      const { data } = await supabase.from("points_ledger").select("id, reason, delta, created_at").eq("user_id", user!.id).order("created_at", { ascending: false }).limit(5);
       return data ?? [];
     },
   });
@@ -40,7 +40,7 @@ function Dashboard() {
   const { data: featured } = useQuery({
     queryKey: ["featured-prizes"],
     queryFn: async () => {
-      const { data } = await supabase.from("prizes").select("*").eq("is_active", true).gt("stock", 0).order("point_cost").limit(3);
+      const { data } = await supabase.from("prizes").select("id, name, image_url, point_cost").eq("is_active", true).gt("stock", 0).order("point_cost").limit(3);
       return data ?? [];
     },
   });

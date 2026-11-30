@@ -11,19 +11,20 @@ import { useAuth } from "@/lib/auth-context";
  */
 export function PointsNotifier() {
   const { user } = useAuth();
+  const userId = user?.id;
   const qc = useQueryClient();
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     const channel = supabase
-      .channel(`points-ledger-${user.id}`)
+      .channel(`points-ledger-${userId}`)
       .on(
         "postgres_changes",
         {
           event: "INSERT",
           schema: "public",
           table: "points_ledger",
-          filter: `user_id=eq.${user.id}`,
+          filter: `user_id=eq.${userId}`,
         },
         (payload) => {
           const row = payload.new as { delta: number; reason: string };
@@ -37,8 +38,9 @@ export function PointsNotifier() {
           } else if (row.delta < 0) {
             toast(`${row.delta} points`, { description: row.reason });
           }
-          qc.invalidateQueries({ queryKey: ["profile", user.id] });
-          qc.invalidateQueries({ queryKey: ["history"] });
+          qc.invalidateQueries({ queryKey: ["profile", userId] });
+          qc.invalidateQueries({ queryKey: ["ledger"] });
+          qc.invalidateQueries({ queryKey: ["ledger-full"] });
         },
       )
       .subscribe();
@@ -46,7 +48,7 @@ export function PointsNotifier() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user, qc]);
+  }, [userId, qc]);
 
   return null;
 }

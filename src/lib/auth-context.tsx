@@ -26,6 +26,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
+    // Roles and shared member data only need loading when the signed-in user
+    // changes — not on every TOKEN_REFRESHED event.
+    let loadedUserId: string | null = null;
 
     const fetchRoles = async (userId: string) => {
       const { data } = await supabase.from("user_roles").select("role").eq("user_id", userId);
@@ -38,6 +41,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => {
       setSession(s);
       setLoading(false);
+      const uid = s?.user?.id ?? null;
+      if (uid === loadedUserId) return;
+      loadedUserId = uid;
       if (s?.user) {
         // defer to avoid deadlocks inside the auth callback
         setTimeout(() => {

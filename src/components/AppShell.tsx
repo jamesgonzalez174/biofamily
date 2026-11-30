@@ -1,6 +1,6 @@
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { Sparkles, LayoutDashboard, Gift, History, ShieldCheck, LogOut, Menu, X, MapPin, Eye, Package, BarChart3, Mail, Upload, ScrollText, UserPlus } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -8,7 +8,31 @@ import { PointsNotifier } from "@/components/PointsNotifier";
 import { ReferralPrompt } from "@/components/ReferralPrompt";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
+/** True when a persistent shell is already rendered by the layout route. */
+const ShellContext = createContext(false);
+
+/**
+ * Pages wrap themselves in <AppShell>. Inside the persistent layout shell this
+ * is a pass-through, so the sidebar and notifier don't remount per navigation.
+ */
 export function AppShell({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
+  const inShell = useContext(ShellContext);
+  if (inShell) return <>{children}</>;
+  return <ShellFrame admin={admin}>{children}</ShellFrame>;
+}
+
+/** Rendered once by the _authenticated layout route. */
+export function AppShellLayout({ children }: { children: ReactNode }) {
+  const pathname = useLocation({ select: (l) => l.pathname });
+  const admin = pathname === "/admin" || pathname.startsWith("/admin/");
+  return (
+    <ShellContext.Provider value={true}>
+      <ShellFrame admin={admin}>{children}</ShellFrame>
+    </ShellContext.Provider>
+  );
+}
+
+function ShellFrame({ children, admin }: { children: ReactNode; admin: boolean }) {
   const { isAdmin } = useAuth();
   const navigate = useNavigate();
   const loc = useLocation();
@@ -48,7 +72,7 @@ export function AppShell({ children, admin = false }: { children: ReactNode; adm
   const isActive = (to: string, exact?: boolean) =>
     exact ? loc.pathname === to : loc.pathname === to || loc.pathname.startsWith(to + "/");
 
-  const SidebarInner = () => (
+  const sidebarInner = (
     <div className="flex h-full flex-col bg-gradient-to-b from-primary/15 via-primary/5 to-primary-glow/10">
       <Link to={admin ? "/admin" : "/dashboard"} className="flex items-center gap-2 px-5 py-5">
         <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-primary shadow-glow">
@@ -109,7 +133,7 @@ export function AppShell({ children, admin = false }: { children: ReactNode; adm
       {!admin && <ReferralPrompt />}
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 border-r border-border bg-card/50 pl-safe backdrop-blur md:block">
-        <SidebarInner />
+        {sidebarInner}
       </aside>
 
       {/* Mobile header */}
@@ -142,7 +166,7 @@ export function AppShell({ children, admin = false }: { children: ReactNode; adm
         <>
           <div className="fixed inset-0 z-40 bg-black/40 md:hidden" onClick={() => setOpen(false)} />
           <aside className="fixed inset-y-0 left-0 z-50 w-[min(18rem,85vw)] border-r border-border bg-card pl-safe pt-safe pb-safe md:hidden overflow-y-auto">
-            <SidebarInner />
+            {sidebarInner}
           </aside>
         </>
       )}

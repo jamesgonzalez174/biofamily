@@ -4,6 +4,28 @@ import { sendTransactionalEmailServer } from "./email/send.server";
 import { notifyInvoicePointsCredited, notifyTicketsCredited } from "./email/points-notify.server";
 
 
+const DB_PAGE_SIZE = 1000;
+
+/**
+ * Reads every row of a query, 1000 at a time ordered by id. A single request
+ * is capped at 1000 rows, which silently truncated larger tables.
+ */
+async function fetchAllRows<T = any>(
+  build: () => any,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += DB_PAGE_SIZE) {
+    const { data, error } = await build()
+      .order("id", { ascending: true })
+      .range(from, from + DB_PAGE_SIZE - 1);
+    if (error) throw new Error(`paged read failed: ${error.message}`);
+    const page = (data ?? []) as T[];
+    rows.push(...page);
+    if (page.length < DB_PAGE_SIZE) break;
+  }
+  return rows;
+}
+
 const STUCK_RUN_THRESHOLD_MINUTES = 15;
 
 async function notifyAdminsOfSyncIssue(params: {
@@ -253,6 +275,7 @@ export async function runZohoSync(opts: { notify?: boolean; source?: string; tri
       }
       for (let attempt = 0; attempt < 2; attempt++) {
         const url = `${apiBase}/contacts?organization_id=${orgId}&page=${page}&per_page=200`;
+        zohoCalls++;
         const res = await fetch(url, {
           headers: { Authorization: `Zoho-oauthtoken ${accessToken}`, Accept: "application/json" },
         });
@@ -431,9 +454,9 @@ export async function runZohoSync(opts: { notify?: boolean; source?: string; tri
     }
 
     // ---- Invoices sync (cache all Zoho invoices) ----
-    const { data: allPharms } = await supabaseAdmin
-      .from("pharmacies")
-      .select("id, zoho_contact_id");
+    const allPharms = await fetchAllRows(() =>
+      supabaseAdmin.from("pharmacies").select("id, zoho_contact_id"),
+    );
     const pharmIdByZoho = new Map<string, string>();
     for (const p of allPharms ?? []) {
       const z = (p as any).zoho_contact_id;
@@ -586,10 +609,12 @@ export async function runZohoSync(opts: { notify?: boolean; source?: string; tri
     // — their points, custom fields, and totals will not change here.
     const lockedZohoIds = new Set<string>();
     {
-      const { data: lockedRows } = await supabaseAdmin
-        .from("invoices")
-        .select("zoho_invoice_id")
-        .not("tickets_distributed_at", "is", null);
+      const lockedRows = await fetchAllRows(() =>
+        supabaseAdmin
+          .from("invoices")
+          .select("id, zoho_invoice_id")
+          .not("tickets_distributed_at", "is", null),
+      );
       for (const r of lockedRows ?? []) {
         const z = (r as any).zoho_invoice_id;
         if (z) lockedZohoIds.add(String(z));
