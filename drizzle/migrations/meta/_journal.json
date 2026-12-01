@@ -127,6 +127,13 @@
       "when": 1796137019680,
       "tag": "0017_rls_initplan_and_index_cleanup",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796137240221,
+      "tag": "0018_trim_job_run_history_daily",
+      "breakpoints": true
     }
   ]
 }
