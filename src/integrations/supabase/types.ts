@@ -20,18 +20,19 @@ export type Database = {
           actor_email: string | null
           actor_user_id: string
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           target_id: string | null
           target_label: string | null
           target_type: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_email?: string | null
           actor_user_id: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           target_id?: string | null
           target_label?: string | null
@@ -42,7 +43,7 @@ export type Database = {
           actor_email?: string | null
           actor_user_id?: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           target_id?: string | null
           target_label?: string | null
@@ -61,6 +62,7 @@ export type Database = {
           status: string
           template_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -93,6 +95,7 @@ export type Database = {
           transactional_email_ttl_minutes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_email_ttl_minutes?: number
           batch_size?: number
@@ -121,6 +124,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -161,6 +165,7 @@ export type Database = {
           zoho_invoice_id: string
           zoho_tickets: number
         }
+        ComputedFields: never
         Insert: {
           balance?: number | null
           created_at?: string
@@ -231,6 +236,7 @@ export type Database = {
           updated_at: string
           zoho_contact_id: string | null
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string
@@ -266,6 +272,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           id: string
@@ -298,6 +305,7 @@ export type Database = {
           source: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           delta: number
@@ -330,6 +338,7 @@ export type Database = {
           stock: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -372,6 +381,7 @@ export type Database = {
           tier: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -445,6 +455,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           contact_phone?: string | null
           created_at?: string
@@ -490,6 +501,7 @@ export type Database = {
           is_active: boolean
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -519,6 +531,7 @@ export type Database = {
           tickets_enabled: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           enable_invoice_total_fallback?: boolean
           id?: number
@@ -560,6 +573,7 @@ export type Database = {
           sku: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -588,6 +602,7 @@ export type Database = {
           user_id: string
           viewed_at: string
         }
+        ComputedFields: never
         Insert: {
           status_id: string
           user_id: string
@@ -617,6 +632,7 @@ export type Database = {
           id: string
           image_url: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           created_at?: string
@@ -643,6 +659,7 @@ export type Database = {
           metadata: Json | null
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -671,6 +688,7 @@ export type Database = {
           user_id: string
           zoho_tickets: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -716,6 +734,7 @@ export type Database = {
           pharmacy_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           pharmacy_id: string
@@ -743,6 +762,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -770,6 +790,7 @@ export type Database = {
           zoho_org_id: string
           zoho_org_name: string | null
         }
+        ComputedFields: never
         Insert: {
           access_token: string
           connected_at?: string
@@ -809,6 +830,7 @@ export type Database = {
           raw: Json | null
           zoho_contact_id: string
         }
+        ComputedFields: never
         Insert: {
           company_name?: string | null
           created_at?: string
@@ -843,10 +865,11 @@ export type Database = {
           event_id: string | null
           event_type: string | null
           id: string
-          payload: Json
+          payload: NonNullable<Json>
           points_awarded: number | null
           processed: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_email?: string | null
@@ -854,7 +877,7 @@ export type Database = {
           event_id?: string | null
           event_type?: string | null
           id?: string
-          payload: Json
+          payload: NonNullable<Json>
           points_awarded?: number | null
           processed?: boolean
         }
@@ -865,7 +888,7 @@ export type Database = {
           event_id?: string | null
           event_type?: string | null
           id?: string
-          payload?: Json
+          payload?: NonNullable<Json>
           points_awarded?: number | null
           processed?: boolean
         }
@@ -877,6 +900,7 @@ export type Database = {
           state: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           state: string
@@ -891,7 +915,7 @@ export type Database = {
       }
       zoho_sync_runs: {
         Row: {
-          errors: Json
+          errors: NonNullable<Json>
           fetched: number
           finished_at: string | null
           id: string
@@ -904,8 +928,9 @@ export type Database = {
           truncated: boolean
           upserted: number
         }
+        ComputedFields: never
         Insert: {
-          errors?: Json
+          errors?: NonNullable<Json>
           fetched?: number
           finished_at?: string | null
           id?: string
@@ -919,7 +944,7 @@ export type Database = {
           upserted?: number
         }
         Update: {
-          errors?: Json
+          errors?: NonNullable<Json>
           fetched?: number
           finished_at?: string | null
           id?: string
@@ -966,7 +991,7 @@ export type Database = {
         }[]
       }
       admin_points_totals: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           issued: number
           spent: number
@@ -1060,7 +1085,7 @@ export type Database = {
         Returns: Json
       }
       get_member_settings: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           points_expire_at: string
           tickets_enabled: boolean
@@ -1092,7 +1117,7 @@ export type Database = {
         Returns: number
       }
       retry_dlq_message: { Args: { _message_id: string }; Returns: Json }
-      run_points_expiration: { Args: never; Returns: Json }
+      run_points_expiration: { Args: Record<PropertyKey, never>; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user"

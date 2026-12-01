@@ -2,6 +2,13 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { getZohoAccessToken } from "./zoho-api.server";
 import { sendTransactionalEmailServer } from "./email/send.server";
 import { notifyInvoicePointsCredited, notifyTicketsCredited } from "./email/points-notify.server";
+import {
+  isCustomerUnchanged,
+  isInvoiceUnchanged,
+  isPharmacyUnchanged,
+  type StoredCustomer,
+  type StoredInvoice,
+} from "./zoho-sync-diff";
 
 
 const DB_PAGE_SIZE = 1000;
@@ -357,7 +364,7 @@ export async function runZohoSync(opts: { notify?: boolean; source?: string; tri
       const { data: existingPharms } = pharmIds.length
         ? await supabaseAdmin
             .from("pharmacies")
-            .select("id, zoho_contact_id, is_active, loyalty_points, history_points")
+            .select("id, zoho_contact_id, is_active, loyalty_points, history_points, name, address, invoice_references")
             .in("zoho_contact_id", pharmIds)
         : { data: [] as any[] };
       const existingByZoho = new Map<string, any>();
@@ -416,10 +423,33 @@ export async function runZohoSync(opts: { notify?: boolean; source?: string; tri
         }
       }
 
+      // Write only what changed in Zoho since the last sync. Rewriting every
+      // contact (with its full raw payload) on each run was the heaviest
+      // database work in the app.
+      const { data: storedCustomers, error: storedErr } = await supabaseAdmin
+        .from("zoho_customers")
+        .select("zoho_contact_id, email, full_name, company_name, loyalty_points, history_points, lmt:raw->>last_modified_time")
+        .in("zoho_contact_id", customerRows.map((r) => r.zoho_contact_id));
+      const storedByZoho = new Map<string, StoredCustomer>();
+      // If the lookup fails, fall back to writing everything.
+      if (!storedErr) {
+        for (const sc of (storedCustomers ?? []) as any[]) {
+          storedByZoho.set(String(sc.zoho_contact_id), sc as StoredCustomer);
+        }
+      }
+      const changedCustomerRows = customerRows.filter(
+        (r) => !isCustomerUnchanged(r, storedByZoho.get(r.zoho_contact_id)),
+      );
+      const changedPharmacyRows = pharmacyRows.filter(
+        (r) => !isPharmacyUnchanged(r, existingByZoho.get(r.zoho_contact_id)),
+      );
+
       const [cRes, pRes] = await Promise.all([
-        supabaseAdmin.from("zoho_customers").upsert(customerRows, { onConflict: "zoho_contact_id" }),
-        pharmacyRows.length > 0
-          ? supabaseAdmin.from("pharmacies").upsert(pharmacyRows, { onConflict: "zoho_contact_id" })
+        changedCustomerRows.length > 0
+          ? supabaseAdmin.from("zoho_customers").upsert(changedCustomerRows, { onConflict: "zoho_contact_id" })
+          : Promise.resolve({ error: null as any }),
+        changedPharmacyRows.length > 0
+          ? supabaseAdmin.from("pharmacies").upsert(changedPharmacyRows, { onConflict: "zoho_contact_id" })
           : Promise.resolve({ error: null as any }),
       ]);
       if (cRes.error) errors.push(`page ${page} upsert: ${cRes.error.message}`);
@@ -621,6 +651,22 @@ export async function runZohoSync(opts: { notify?: boolean; source?: string; tri
       }
     }
 
+    // Invoices still waiting for tickets, with what we stored for them. When
+    // Zoho's list shows one hasn't changed, we skip its detail call and its
+    // rewrite, and only retry handing out its tickets.
+    const pendingByZoho = new Map<string, StoredInvoice>();
+    {
+      const pendingRows = await fetchAllRows(() =>
+        supabaseAdmin
+          .from("invoices")
+          .select("id, zoho_invoice_id, pharmacy_id, status, balance, total, zoho_tickets, lmt:raw->>last_modified_time")
+          .is("tickets_distributed_at", null),
+      );
+      for (const r of (pendingRows ?? []) as any[]) {
+        if (r.zoho_invoice_id) pendingByZoho.set(String(r.zoho_invoice_id), r as StoredInvoice);
+      }
+    }
+
     // Admin toggles: which invoices to sync.
     const { data: syncSettings } = await supabaseAdmin
       .from("settings")
@@ -681,14 +727,26 @@ export async function runZohoSync(opts: { notify?: boolean; source?: string; tri
 
         // List rows don't include custom_fields; fetch each invoice detail
         // (small concurrency) so we can read Points Given / Total Points.
+        const unchangedEligible: string[] = [];
+        const toHydrate = freshList.filter((inv: any) => {
+          const stored = pendingByZoho.get(String(inv.invoice_id));
+          const mappedPharmacy = inv.customer_id
+            ? pharmIdByZoho.get(String(inv.customer_id)) ?? null
+            : null;
+          if (!stored || !isInvoiceUnchanged(inv, stored, mappedPharmacy)) return true;
+          if (Number(stored.zoho_tickets ?? 0) > 0 && stored.pharmacy_id) {
+            unchangedEligible.push(String(inv.invoice_id));
+          }
+          return false;
+        });
         const hydrated: any[] = [];
         const CONCURRENCY = 10;
-        for (let i = 0; i < freshList.length; i += CONCURRENCY) {
+        for (let i = 0; i < toHydrate.length; i += CONCURRENCY) {
           if (outOfTime() || outOfCalls()) {
             truncated = true;
             break;
           }
-          const chunk = freshList.slice(i, i + CONCURRENCY);
+          const chunk = toHydrate.slice(i, i + CONCURRENCY);
 
           const details = await Promise.all(
             chunk.map(async (inv: any) => {
@@ -738,7 +796,7 @@ export async function runZohoSync(opts: { notify?: boolean; source?: string; tri
           })
 
           .filter((r): r is NonNullable<typeof r> => r !== null);
-        if (rows.length === 0) {
+        if (rows.length === 0 && unchangedEligible.length === 0) {
           // nothing to upsert on this page
         } else {
         // Lock already-distributed invoices and also merge by invoice number,
@@ -749,10 +807,12 @@ export async function runZohoSync(opts: { notify?: boolean; source?: string; tri
           .filter(Boolean);
         const existingByZoho = new Map<string, any>();
         const existingByNumber = new Map<string, any>();
-        const { data: existingByZohoRows } = await supabaseAdmin
-          .from("invoices")
-          .select("id, zoho_invoice_id, invoice_number, tickets_distributed_at")
-          .in("zoho_invoice_id", zohoIds);
+        const { data: existingByZohoRows } = zohoIds.length > 0
+          ? await supabaseAdmin
+              .from("invoices")
+              .select("id, zoho_invoice_id, invoice_number, tickets_distributed_at")
+              .in("zoho_invoice_id", zohoIds)
+          : { data: [] as any[] };
         for (const existing of existingByZohoRows ?? []) {
           existingByZoho.set(String((existing as any).zoho_invoice_id), existing);
           const num = (existing as any).invoice_number ? String((existing as any).invoice_number).trim().toUpperCase() : "";
@@ -809,9 +869,12 @@ export async function runZohoSync(opts: { notify?: boolean; source?: string; tri
 
         // Distribute points only for invoices flagged points_given=true that
         // haven't yet been distributed. Idempotent via points_distributed_at.
-        const eligibleZoho = rows
-          .filter((r) => r.zoho_tickets > 0 && r.pharmacy_id)
-          .map((r) => r.zoho_invoice_id);
+        const eligibleZoho = Array.from(new Set([
+          ...rows
+            .filter((r) => r.zoho_tickets > 0 && r.pharmacy_id)
+            .map((r) => r.zoho_invoice_id),
+          ...unchangedEligible,
+        ]));
         if (eligibleZoho.length > 0) {
           const { data: pending } = await supabaseAdmin
             .from("invoices")
