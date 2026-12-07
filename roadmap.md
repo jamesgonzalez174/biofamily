@@ -20,3 +20,8 @@
 - [x] 5 zoho-sync paging + contact call count
 - [x] 6 expiry reminders paging/batching
 - [x] 7 Dashboard column selects
+
+# Member account deletion
+- [x] Add and apply secure own-account deletion SQL.
+- [x] Add confirmation and sign-out; database deletion and safety tests passed.
+- [ ] Verify deletion through the member dashboard (needs approval to sign in as a disposable test member).

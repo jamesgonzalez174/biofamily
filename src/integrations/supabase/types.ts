@@ -1076,6 +1076,10 @@ export type Database = {
               isSetofReturn: false
             }
           }
+      delete_own_account: {
+        Args: { _confirmation: string }
+        Returns: undefined
+      }
       distribute_invoice_points_once: {
         Args: { _invoice_id: string }
         Returns: Json

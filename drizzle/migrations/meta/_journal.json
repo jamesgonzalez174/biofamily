@@ -134,6 +134,13 @@
       "when": 1796137240221,
       "tag": "0018_trim_job_run_history_daily",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796680596976,
+      "tag": "0019_member_delete_own_account",
+      "breakpoints": true
     }
   ]
 }

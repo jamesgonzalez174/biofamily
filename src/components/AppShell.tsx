@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { PointsNotifier } from "@/components/PointsNotifier";
 import { ReferralPrompt } from "@/components/ReferralPrompt";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { DeleteOwnAccount } from "@/components/DeleteOwnAccount";
 
 /** True when a persistent shell is already rendered by the layout route. */
 const ShellContext = createContext(false);
@@ -122,6 +123,7 @@ function ShellFrame({ children, admin }: { children: ReactNode; admin: boolean }
         <button onClick={signOut} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium text-foreground/70 hover:bg-destructive/10 hover:text-destructive">
           <LogOut className="h-4 w-4" /> Sign out
         </button>
+        <DeleteOwnAccount />
       </div>
     </div>
   );

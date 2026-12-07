@@ -6,3 +6,4 @@
 
 - The Zoho sync writes only records that differ from what is stored (`src/lib/zoho-sync-diff.ts`); unchanged pending invoices skip the Zoho detail call but still retry ticket distribution. Why: rewriting every contact and pending invoice each run was the top database load.
 - RLS policies wrap `auth.uid()` and `has_role()` in `(select ...)`. Why: evaluated once per query instead of once per row.
+- Member account deletion uses a confirmation-gated database RPC deriving the target solely from auth.uid(); existing foreign keys cascade personal records while shared invoices remain. Why: atomic deletion cannot target another member or leave a login behind.

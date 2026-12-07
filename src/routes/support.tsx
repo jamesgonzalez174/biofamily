@@ -18,6 +18,7 @@ export const Route = createFileRoute("/support")({
       },
       { property: "og:url", content: "https://myprizepoint.com/support" },
       { property: "og:type", content: "article" },
+      { name: "twitter:card", content: "summary" },
       { name: "twitter:title", content: "Support — Biomed Family" },
       {
         name: "twitter:description",
@@ -145,7 +146,7 @@ function SupportPage() {
                 />
                 <FAQ
                   question="How do I delete my account?"
-                  answer="Email us at jamesgonzalez174@gmail.com from the address associated with your account and request deletion. Once we verify your identity, we will delete your profile information and personal identifiers. Any unredeemed points will be forfeited and deleted accounts cannot be recovered."
+                  answer="Sign in, open the side menu and choose Delete my account. Type DELETE and confirm to permanently remove your profile, points, tickets and reward history. This cannot be undone. If you cannot sign in, email jamesgonzalez174@gmail.com from the address associated with your account for help."
                 />
               </div>
             </Section>

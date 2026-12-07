@@ -9,6 +9,8 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: "Biomed Family — Earn points, claim prizes" },
       { property: "og:description", content: "Biomed Family loyalty rewards: pharmacy teams earn points on every qualifying purchase and redeem them for real prizes." },
       { property: "og:url", content: "https://myprizepoint.com/" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [{ rel: "canonical", href: "https://myprizepoint.com/" }],
   }),
