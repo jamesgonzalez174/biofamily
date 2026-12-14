@@ -10,12 +10,12 @@ export type TicketHolder = {
 };
 
 const BRAND = "BIOMED FAMILY";
-// Professional blue palette matching the app UI
-const PRIMARY: [number, number, number] = [30, 64, 175];
-const DEEP: [number, number, number] = [23, 37, 84];
-const ACCENT: [number, number, number] = [96, 165, 250];
-const INK: [number, number, number] = [15, 23, 42];
-const MUTED: [number, number, number] = [100, 116, 139];
+// Classic orange admission-ticket palette from the owner's reference.
+const PRIMARY: [number, number, number] = [202, 71, 36];
+const DEEP: [number, number, number] = [93, 42, 19];
+const ACCENT: [number, number, number] = [248, 178, 57];
+const INK: [number, number, number] = [48, 26, 12];
+const MUTED: [number, number, number] = [104, 62, 28];
 
 function splitName(full?: string | null) {
   const parts = String(full ?? "").trim().split(/\s+/).filter(Boolean);
@@ -28,97 +28,69 @@ function serial(userId: string, index: number) {
   return `BF-${short}-${String(index).padStart(4, "0")}`;
 }
 
-/**
- * Renders one professional ticket card.
- * Layout: gold-edged purple stub on the left with the ticket number,
- * holder first/last name in the middle, serial + raffle info on the right.
- */
+/** Vector admission ticket: orange stock, red inset border and tear-off stub. */
 function drawTicket(
   doc: jsPDF,
   opts: {
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-    first: string;
-    last: string;
-    serialCode: string;
-    ticketNo: number;
-    ticketTotal: number;
-    pharmacy?: string | null;
-    raffleDate: string;
+    x: number; y: number; w: number; h: number;
+    first: string; last: string; serialCode: string;
+    ticketNo: number; ticketTotal: number;
+    pharmacy?: string | null; raffleDate: string;
   },
 ) {
   const { x, y, w, h } = opts;
-  const stubW = 64;
-
-  // card
-  doc.setFillColor(255, 255, 255);
+  const stubW = 105;
+  const divider = x + w - stubW;
+  const notch = 4;
+  doc.setFillColor(...ACCENT);
+  doc.rect(x, y, w, h, "F");
   doc.setDrawColor(...PRIMARY);
-  doc.setLineWidth(0.8);
-  doc.roundedRect(x, y, w, h, 5, 5, "FD");
+  doc.setLineWidth(1.2);
+  doc.roundedRect(x + 7, y + 5, w - 14, h - 10, 5, 5, "S");
+  doc.line(divider, y + 5, divider, y + h - 5);
+  // White cut-outs form the familiar notched ticket silhouette.
+  doc.setFillColor(255, 255, 255);
+  for (const cx of [x, x + w]) {
+    doc.circle(cx, y, notch, "F");
+    doc.circle(cx, y + h, notch, "F");
+    for (let cy = y + 9; cy < y + h - 5; cy += 6) doc.circle(cx, cy, 1.5, "F");
+  }
+  doc.circle(divider, y, 3, "F");
+  doc.circle(divider, y + h, 3, "F");
 
-  // stub
-  doc.setFillColor(...DEEP);
-  doc.roundedRect(x, y, stubW, h, 5, 5, "F");
-  doc.rect(x + stubW - 6, y, 6, h, "F");
-
-  // perforation
-  doc.setDrawColor(255, 255, 255);
-  doc.setLineWidth(0.6);
-  doc.setLineDashPattern([1.5, 2.5], 0);
-  doc.line(x + stubW, y + 4, x + stubW, y + h - 4);
-  doc.setLineDashPattern([], 0);
-
-  doc.setTextColor(255, 255, 255);
+  doc.setTextColor(...INK);
   doc.setFont("helvetica", "bold");
-  doc.setFontSize(6);
-  doc.text("TICKET", x + stubW / 2, y + 13, { align: "center" });
   doc.setFontSize(16);
-  doc.text(String(opts.ticketNo), x + stubW / 2, y + 30, { align: "center" });
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(6);
-  doc.text(`of ${opts.ticketTotal}`, x + stubW / 2, y + 38, { align: "center" });
-
-  // body
-  const bx = x + stubW + 10;
-  doc.setTextColor(...PRIMARY);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(6);
-  doc.text(`${BRAND}  ·  CHRISTMAS RAFFLE`, bx, y + 12);
-
-  doc.setTextColor(...INK);
-  doc.setFontSize(10);
-  const nameW = w - stubW - 110;
-  const first = doc.splitTextToSize(opts.first.toUpperCase(), nameW)[0];
-  const last = doc.splitTextToSize((opts.last || "—").toUpperCase(), nameW)[0];
-  doc.text(first, bx, y + 24);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(8);
-  doc.text(last, bx, y + 33);
-
-  doc.setTextColor(...MUTED);
-  doc.setFontSize(6);
-  doc.text(opts.pharmacy ? `Pharmacy: ${opts.pharmacy}` : "Pharmacy: —", bx, y + 40);
-
-  // right rail
-  const rx = x + w - 10;
-  doc.setTextColor(...ACCENT);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(6);
-  doc.text("DRAW DATE", rx, y + 12, { align: "right" });
-  doc.setTextColor(...INK);
-  doc.setFontSize(8);
-  doc.text(opts.raffleDate, rx, y + 21, { align: "right" });
-
-  doc.setFont("courier", "bold");
-  doc.setFontSize(7);
-  doc.setTextColor(...DEEP);
-  doc.text(opts.serialCode, rx, y + 32, { align: "right" });
-  doc.setFont("helvetica", "normal");
+  doc.text("TICKET", x + 16, y + 25);
   doc.setFontSize(5.5);
-  doc.setTextColor(...MUTED);
-  doc.text("Serial · non-transferable", rx, y + 39.5, { align: "right" });
+  doc.text(BRAND, x + 16, y + 34);
+
+  const bx = x + 100;
+  const textW = divider - bx - 9;
+  const fit = (text: string, width: number) => {
+    if (doc.getTextWidth(text) <= width) return text;
+    let clipped = text;
+    while (clipped.length && doc.getTextWidth(`${clipped}...`) > width) clipped = clipped.slice(0, -1);
+    return `${clipped}...`;
+  };
+  doc.setFontSize(8);
+  doc.text(fit(`${opts.first} ${opts.last}`.trim().toUpperCase(), textW), bx, y + 15);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6);
+  doc.text(fit(opts.pharmacy || "Pharmacy: —", textW), bx, y + 24);
+  doc.setFontSize(5.5);
+  doc.text(`CHRISTMAS RAFFLE  |  DRAW ${opts.raffleDate.toUpperCase()}`, bx, y + 33);
+
+  const center = divider + stubW / 2 - 3;
+  doc.setFont("courier", "bold");
+  doc.setFontSize(8);
+  doc.text(opts.serialCode, center, y + 17, { align: "center" });
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7);
+  doc.text(`${opts.ticketNo} OF ${opts.ticketTotal}`, center, y + 27, { align: "center" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(4.5);
+  doc.text("NON-TRANSFERABLE", center, y + 35, { align: "center" });
 }
 
 export async function downloadTicketsPdf(
@@ -167,7 +139,7 @@ export async function downloadTicketsPdf(
     ]),
     styles: { fontSize: 9, cellPadding: 5, textColor: INK },
     headStyles: { fillColor: PRIMARY, textColor: 255, fontStyle: "bold" },
-    alternateRowStyles: { fillColor: [239, 246, 255] },
+    alternateRowStyles: { fillColor: [255, 245, 225] },
     columnStyles: { 3: { halign: "right", cellWidth: 60 } },
     margin: { left: margin, right: margin },
   });
