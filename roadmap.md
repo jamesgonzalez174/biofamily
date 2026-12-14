@@ -1,3 +1,7 @@
+# Monthly ticket filter
+- [x] Filter Users ticket counts and matching CSV/PDF exports by invoice month without changing balances.
+- [x] Verify month boundaries, totals, and the signed-in Users/export flow (November: 3,926 tickets; CSV/PDF and All months reset checked).
+
 # Referral pop-up
 - [x] Once a member answers, never show the pop-up again (confirmed save + local marker + durable read).
 - [ ] Verify with a real member sign-in (needs owner approval to sign in as a member).

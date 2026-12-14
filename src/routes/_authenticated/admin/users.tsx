@@ -13,10 +13,11 @@ import { toCSV, downloadCSV } from "@/lib/csv";
 import { Button } from "@/components/ui/button";
 import { adjustTickets } from "@/lib/ticket-adjustment.functions";
 import { tierFor } from "@/lib/tiers";
+import { ticketMonthRange, ticketMonthLabel } from "@/lib/ticket-month";
 
 const PAGE_SIZE = 50;
-const usersQueryKey = (page: number, search: string, pharmacy?: string) =>
-  ["admin-users", { page, search, pharmacy: pharmacy ?? null }] as const;
+const usersQueryKey = (page: number, search: string, pharmacy?: string, ticketMonth = "") =>
+  ["admin-users", { page, search, pharmacy: pharmacy ?? null, ticketMonth }] as const;
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
   head: () => ({ meta: [
@@ -27,12 +28,12 @@ export const Route = createFileRoute("/_authenticated/admin/users")({
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },
   ] }),
-  validateSearch: z.object({ pharmacy: z.string().uuid().optional() }),
-  loaderDeps: ({ search }) => ({ pharmacy: search.pharmacy }),
+  validateSearch: z.object({ pharmacy: z.string().uuid().optional(), ticketMonth: z.string().default("").catch("") }),
+  loaderDeps: ({ search }) => ({ pharmacy: search.pharmacy, ticketMonth: ticketMonthRange(search.ticketMonth) ? search.ticketMonth : "" }),
   loader: ({ context, deps }) => {
     void context.queryClient.prefetchQuery({
-      queryKey: usersQueryKey(1, "", deps.pharmacy),
-      queryFn: () => listUsers({ data: { page: 1, pageSize: PAGE_SIZE, search: "", pharmacyId: deps.pharmacy } }),
+      queryKey: usersQueryKey(1, "", deps.pharmacy, deps.ticketMonth),
+      queryFn: () => listUsers({ data: { page: 1, pageSize: PAGE_SIZE, search: "", pharmacyId: deps.pharmacy, ticketMonth: deps.ticketMonth } }),
       staleTime: 60_000,
     });
     // Start fetching during navigation / link hover instead of after the page mounts.
@@ -44,7 +45,8 @@ export const Route = createFileRoute("/_authenticated/admin/users")({
 function UsersPage() {
   const qc = useQueryClient();
   const { user, loading: authLoading } = useAuth();
-  const { pharmacy } = Route.useSearch();
+  const { pharmacy, ticketMonth: rawTicketMonth } = Route.useSearch();
+  const ticketMonth = ticketMonthRange(rawTicketMonth) ? rawTicketMonth : "";
   const navigate = Route.useNavigate();
   const fetchUsers = useServerFn(listUsers);
   const adjust = useServerFn(adjustPoints);
@@ -74,11 +76,11 @@ function UsersPage() {
     const t = setTimeout(() => { setSearch(searchInput.trim()); setPage(1); }, 300);
     return () => clearTimeout(t);
   }, [searchInput]);
-  useEffect(() => { setPage(1); }, [pharmacy]);
-  const queryKey = usersQueryKey(page, search, pharmacy);
+  useEffect(() => { setPage(1); }, [pharmacy, ticketMonth]);
+  const queryKey = usersQueryKey(page, search, pharmacy, ticketMonth);
   const { data, isLoading, isError, error, isFetching } = useQuery({
     queryKey,
-    queryFn: () => fetchUsers({ data: { page, pageSize: PAGE_SIZE, search, pharmacyId: pharmacy } }),
+    queryFn: () => fetchUsers({ data: { page, pageSize: PAGE_SIZE, search, pharmacyId: pharmacy, ticketMonth } }),
     enabled: !!user && !authLoading,
     staleTime: 60_000,
     placeholderData: (prev) => prev,
@@ -86,7 +88,7 @@ function UsersPage() {
   const users = (data as any)?.users as any[] | undefined;
   const total = (data as any)?.total as number | undefined;
   const fetchAllMatching = async () => {
-    const res = await fetchUsers({ data: { page: 1, pageSize: PAGE_SIZE, search, pharmacyId: pharmacy, all: true } });
+    const res = await fetchUsers({ data: { page: 1, pageSize: PAGE_SIZE, search, pharmacyId: pharmacy, ticketMonth, all: true } });
     return res.users as any[];
   };
   const pharmacies = (data as any)?.pharmacies as { id: string; name: string }[] | undefined;
@@ -193,10 +195,12 @@ function UsersPage() {
       tier: tierFor(Number(u.lifetime_points ?? 0)).current.name,
       points_balance: u.points_balance,
       lifetime_points: u.lifetime_points,
+      tickets: u.ticket_count ?? u.tickets ?? 0,
+      ticket_month: ticketMonth || "All months",
       roles: (u.roles ?? []).join("|"),
       created_at: u.created_at,
     }));
-    downloadCSV(`users-${new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows));
+    downloadCSV(`users-${ticketMonth || new Date().toISOString().slice(0, 10)}.csv`, toCSV(rows));
   };
 
   const exportTicketsPDF = async () => {
@@ -207,7 +211,7 @@ function UsersPage() {
       id: u.id as string,
       full_name: u.full_name,
       email: u.email,
-      tickets: u.tickets,
+      tickets: u.ticket_count ?? u.tickets,
       pharmacy_name: u.pharmacy_id ? pmap.get(u.pharmacy_id) ?? null : null,
     }));
     const total = holders.reduce((s, h) => s + Math.max(0, Math.floor(Number(h.tickets ?? 0))), 0);
@@ -217,7 +221,7 @@ function UsersPage() {
       const { downloadTicketsPdf } = await import("@/lib/tickets-pdf");
       await downloadTicketsPdf(holders, {
         raffleDate: "December 18",
-        filename: `raffle-tickets-${new Date().toISOString().slice(0, 10)}.pdf`,
+        filename: `raffle-tickets-${ticketMonth || new Date().toISOString().slice(0, 10)}.pdf`,
       });
       toast.success(`Exported ${total} ticket${total === 1 ? "" : "s"}`);
     } catch (e: any) {
@@ -252,11 +256,11 @@ function UsersPage() {
       {currentPharmacy && (
         <div className="mt-4 flex items-center justify-between rounded-xl border border-primary/30 bg-primary/5 px-4 py-2.5 text-sm">
           <span>Filtered to <span className="font-semibold">{currentPharmacy.name}</span> — {total ?? 0} member{total === 1 ? "" : "s"}</span>
-          <button onClick={() => navigate({ search: {} })} className="text-xs font-medium text-primary hover:underline">Clear filter</button>
+          <button onClick={() => navigate({ search: (prev) => ({ ...prev, pharmacy: undefined }) })} className="text-xs font-medium text-primary hover:underline">Clear filter</button>
         </div>
       )}
 
-      <div className="mt-6">
+      <div className="mt-6 flex flex-wrap items-end gap-3">
         <input
           type="search"
           value={searchInput}
@@ -265,12 +269,21 @@ function UsersPage() {
           aria-label="Search users"
           className="w-full max-w-sm rounded-xl border border-input bg-background px-3 py-2 text-sm"
         />
+        <div className="flex flex-wrap items-end gap-2">
+          <div>
+            <label htmlFor="ticket-month" className="mb-1 block text-xs font-medium text-muted-foreground">Tickets by invoice month</label>
+            <input id="ticket-month" type="month" value={ticketMonth} aria-label="Ticket month"
+              onChange={(e) => { const value = e.target.value; setPage(1); void navigate({ search: (prev) => ({ ...prev, ticketMonth: value }) }); }}
+              className="h-9 rounded-lg border border-input bg-background px-3 py-2 text-sm" />
+          </div>
+          <Button variant="outline" size="sm" disabled={!ticketMonth} onClick={() => { setPage(1); void navigate({ search: (prev) => ({ ...prev, ticketMonth: "" }) }); }}>All months</Button>
+        </div>
       </div>
 
       <div className="mt-4 overflow-x-auto rounded-2xl border border-border bg-card shadow-soft">
         <table className="w-full text-sm">
           <thead className="bg-muted/50 text-left text-xs uppercase tracking-wider text-muted-foreground">
-            <tr><th className="p-3">User</th><th className="p-3">Pharmacy</th><th className="p-3">Tier</th><th className="p-3">Balance</th><th className="p-3">Lifetime</th><th className="p-3">Tickets</th><th className="p-3">Role</th><th className="p-3 text-right">Actions</th></tr>
+            <tr><th className="p-3">User</th><th className="p-3">Pharmacy</th><th className="p-3">Tier</th><th className="p-3">Balance</th><th className="p-3">Lifetime</th><th className="p-3">Tickets{ticketMonth && <span className="mt-1 block whitespace-nowrap normal-case">{ticketMonthLabel(ticketMonth)}</span>}</th><th className="p-3">Role</th><th className="p-3 text-right">Actions</th></tr>
           </thead>
           <tbody>
             {(users ?? []).map((u: any) => {
@@ -322,9 +335,9 @@ function UsersPage() {
                   <td className="p-3 tabular-nums">{u.points_balance.toLocaleString()}</td>
                   <td className="p-3 tabular-nums">{u.lifetime_points.toLocaleString()}</td>
                   <td className="p-3 tabular-nums">
-                    {Number(u.tickets ?? 0) > 0 ? (
+                    {Number(u.ticket_count ?? u.tickets ?? 0) > 0 ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-xs font-semibold text-primary">
-                        <Ticket className="h-3 w-3" /> {Number(u.tickets).toLocaleString()}
+                        <Ticket className="h-3 w-3" /> {Number(u.ticket_count ?? u.tickets).toLocaleString()}
                       </span>
                     ) : (
                       <span className="text-xs text-muted-foreground">0</span>

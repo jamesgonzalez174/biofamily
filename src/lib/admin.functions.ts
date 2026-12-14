@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sendTransactionalEmailServer } from "@/lib/email/send.server";
+import { ticketMonthRange, sumMemberTickets } from "@/lib/ticket-month";
 
 async function assertAdmin(userId: string) {
   const { data } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
@@ -244,6 +245,7 @@ const listUsersInput = z.object({
   pageSize: z.number().int().min(1).max(200).default(50),
   search: z.string().max(100).default(""),
   pharmacyId: z.string().uuid().optional(),
+  ticketMonth: z.string().refine((month) => month === "" || ticketMonthRange(month) !== null, "Invalid ticket month").default(""),
   all: z.boolean().default(false),
 });
 
@@ -281,7 +283,7 @@ export const listUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => listUsersInput.parse(input ?? {}))
   .handler(async ({ context, data }) => {
-    const { page, pageSize, search, pharmacyId, all } = data;
+    const { page, pageSize, search, pharmacyId, ticketMonth, all } = data;
     const fetchProfiles = async () => {
       if (!all) {
         const from = (page - 1) * pageSize;
@@ -307,9 +309,34 @@ export const listUsers = createServerFn({ method: "GET" })
       fetchProfiles(),
       supabaseAdmin.from("pharmacies").select("id, name").order("name"),
     ]);
-    const { roleMap, accessMap } = await rolesAndAccessFor(profiles.rows.map((p) => p.id));
+    const ids = profiles.rows.map((p) => p.id);
+    const range = ticketMonthRange(ticketMonth);
+    const fetchMonthlyTickets = async () => {
+      const totals = new Map<string, number>();
+      if (!range) return totals;
+      for (let i = 0; i < ids.length; i += 500) {
+        for (let from = 0; ; from += 1000) {
+          const res = await context.supabase.from("ticket_ledger")
+            .select("id, user_id, tickets, invoices!inner(invoice_date)")
+            .in("user_id", ids.slice(i, i + 500))
+            .gte("invoices.invoice_date", range.start)
+            .lt("invoices.invoice_date", range.end)
+            .order("id").range(from, from + 999);
+          if (res.error) throw new Error(res.error.message);
+          for (const [id, tickets] of sumMemberTickets(res.data ?? [])) {
+            totals.set(id, (totals.get(id) ?? 0) + tickets);
+          }
+          if ((res.data ?? []).length < 1000) break;
+        }
+      }
+      return totals;
+    };
+    const [{ roleMap, accessMap }, monthlyTickets] = await Promise.all([
+      rolesAndAccessFor(ids), fetchMonthlyTickets(),
+    ]);
     const users = profiles.rows.map((p) => ({
       ...p,
+      ticket_count: range ? monthlyTickets.get(p.id) ?? 0 : p.tickets,
       roles: roleMap.get(p.id) ?? [],
       access_count: accessMap.get(p.id) ?? 0,
     }));
