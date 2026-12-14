@@ -39,58 +39,51 @@ function drawTicket(
   },
 ) {
   const { x, y, w, h } = opts;
-  const stubW = 105;
-  const divider = x + w - stubW;
-  const notch = 4;
+  const stubH = 25;
+  const dividerY = y + h - stubH;
   doc.setFillColor(...ACCENT);
   doc.rect(x, y, w, h, "F");
   doc.setDrawColor(...PRIMARY);
-  doc.setLineWidth(1.2);
-  doc.roundedRect(x + 7, y + 5, w - 14, h - 10, 5, 5, "S");
-  doc.line(divider, y + 5, divider, y + h - 5);
-  // White cut-outs form the familiar notched ticket silhouette.
+  doc.setLineWidth(0.9);
+  doc.roundedRect(x + 5, y + 5, w - 10, h - 10, 4, 4, "S");
+  doc.setLineDashPattern([2, 2], 0);
+  doc.line(x + 5, dividerY, x + w - 5, dividerY);
+  doc.setLineDashPattern([], 0);
   doc.setFillColor(255, 255, 255);
   for (const cx of [x, x + w]) {
-    doc.circle(cx, y, notch, "F");
-    doc.circle(cx, y + h, notch, "F");
-    for (let cy = y + 9; cy < y + h - 5; cy += 6) doc.circle(cx, cy, 1.5, "F");
+    doc.circle(cx, y, 4, "F");
+    doc.circle(cx, y + h, 4, "F");
+    doc.circle(cx, dividerY, 3, "F");
+    for (let cy = y + 10; cy < y + h - 5; cy += 7) doc.circle(cx, cy, 1.4, "F");
   }
-  doc.circle(divider, y, 3, "F");
-  doc.circle(divider, y + h, 3, "F");
-
-  doc.setTextColor(...INK);
-  doc.setFont("helvetica", "bold");
-  doc.setFontSize(16);
-  doc.text("TICKET", x + 16, y + 25);
-  doc.setFontSize(5.5);
-  doc.text(BRAND, x + 16, y + 34);
-
-  const bx = x + 100;
-  const textW = divider - bx - 9;
-  const fit = (text: string, width: number) => {
-    if (doc.getTextWidth(text) <= width) return text;
+  const center = x + w / 2;
+  const textW = w - 18;
+  const fit = (text: string) => {
+    if (doc.getTextWidth(text) <= textW) return text;
     let clipped = text;
-    while (clipped.length && doc.getTextWidth(`${clipped}...`) > width) clipped = clipped.slice(0, -1);
+    while (clipped.length && doc.getTextWidth(`${clipped}...`) > textW) clipped = clipped.slice(0, -1);
     return `${clipped}...`;
   };
-  doc.setFontSize(8);
-  doc.text(fit(`${opts.first} ${opts.last}`.trim().toUpperCase(), textW), bx, y + 15);
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(6);
-  doc.text(fit(opts.pharmacy || "Pharmacy: —", textW), bx, y + 24);
-  doc.setFontSize(5.5);
-  doc.text(`CHRISTMAS RAFFLE  |  DRAW ${opts.raffleDate.toUpperCase()}`, bx, y + 33);
-
-  const center = divider + stubW / 2 - 3;
-  doc.setFont("courier", "bold");
-  doc.setFontSize(8);
-  doc.text(opts.serialCode, center, y + 17, { align: "center" });
+  doc.setTextColor(...INK);
   doc.setFont("helvetica", "bold");
+  doc.setFontSize(13);
+  doc.text("TICKET", center, y + 19, { align: "center" });
+  doc.setFontSize(5);
+  doc.text(BRAND, center, y + 27, { align: "center" });
   doc.setFontSize(7);
-  doc.text(`${opts.ticketNo} OF ${opts.ticketTotal}`, center, y + 27, { align: "center" });
+  doc.text(fit(opts.first.toUpperCase()), center, y + 39, { align: "center" });
+  doc.text(fit(opts.last.toUpperCase()), center, y + 48, { align: "center" });
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(5);
+  doc.text(fit(opts.pharmacy || "Pharmacy: —"), center, y + 57, { align: "center" });
+  doc.text(`CHRISTMAS DRAW: ${opts.raffleDate.toUpperCase()}`, center, y + 66, { align: "center" });
+  doc.setFont("courier", "bold");
+  doc.setFontSize(6.5);
+  doc.text(opts.serialCode, center, dividerY + 10, { align: "center" });
   doc.setFont("helvetica", "normal");
   doc.setFontSize(4.5);
-  doc.text("NON-TRANSFERABLE", center, y + 35, { align: "center" });
+  doc.text(`${opts.ticketNo} OF ${opts.ticketTotal}  |  NON-TRANSFERABLE`, center, dividerY + 18, { align: "center" });
+
 }
 
 export async function downloadTicketsPdf(
@@ -145,11 +138,12 @@ export async function downloadTicketsPdf(
   });
 
   // ---- Ticket sheets ----
-  const cardW = pageW - margin * 2;
-  const cardH = 44;
-  const gap = 6;
+  const columns = 4;
+  const gap = 8;
+  const cardW = (pageW - margin * 2 - gap * (columns - 1)) / columns;
+  const cardH = 100;
   const headerH = 30;
-  const perPage = Math.floor((pageH - margin * 2 - headerH + gap) / (cardH + gap));
+  const perPage = columns * Math.floor((pageH - margin * 2 - headerH + gap) / (cardH + gap));
 
   let slot = perPage; // force a new page on first ticket
   let pageHolder = "";
@@ -176,9 +170,9 @@ export async function downloadTicketsPdf(
     newSheet(label);
     for (let i = 1; i <= r.count; i++) {
       if (slot >= perPage) newSheet(pageHolder);
-      const y = margin + headerH + slot * (cardH + gap);
+      const y = margin + headerH + Math.floor(slot / columns) * (cardH + gap);
       drawTicket(doc, {
-        x: margin,
+        x: margin + (slot % columns) * (cardW + gap),
         y,
         w: cardW,
         h: cardH,
