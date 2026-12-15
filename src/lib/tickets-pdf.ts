@@ -146,9 +146,8 @@ export async function downloadTicketsPdf(
   const perPage = columns * Math.floor((pageH - margin * 2 - headerH + gap) / (cardH + gap));
 
   let slot = perPage; // force a new page on first ticket
-  let pageHolder = "";
 
-  const newSheet = (holderLabel: string) => {
+  const newSheet = () => {
     doc.addPage();
     doc.setFillColor(...DEEP);
     doc.rect(0, 0, pageW, 30, "F");
@@ -158,18 +157,15 @@ export async function downloadTicketsPdf(
     doc.text(`${BRAND} · RAFFLE TICKETS`, margin, 19);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
-    doc.text(holderLabel, pageW - margin, 19, { align: "right" });
+    doc.text("ALL HOLDERS", pageW - margin, 19, { align: "right" });
     slot = 0;
   };
 
   for (const r of rows) {
     const { first, last } = splitName(r.full_name);
-    const label = `${first} ${last}`.trim();
-    pageHolder = label;
-    // each holder starts on a fresh sheet
-    newSheet(label);
     for (let i = 1; i <= r.count; i++) {
-      if (slot >= perPage) newSheet(pageHolder);
+      // Continue across holders; only a full sheet starts another page.
+      if (slot >= perPage) newSheet();
       const y = margin + headerH + Math.floor(slot / columns) * (cardH + gap);
       drawTicket(doc, {
         x: margin + (slot % columns) * (cardW + gap),
