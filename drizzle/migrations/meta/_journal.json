@@ -141,6 +141,13 @@
       "when": 1796680596976,
       "tag": "0019_member_delete_own_account",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798565856303,
+      "tag": "0020_fix_recursive_profile_update_policy",
+      "breakpoints": true
     }
   ]
 }

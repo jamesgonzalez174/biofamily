@@ -1,3 +1,7 @@
+# Profile-save access error
+- [x] Remove the recursive profile update check while preserving field permissions and own-account access.
+- [x] Verify the signed-in dashboard and profile-save request without changing account records; migration regression checks passed.
+
 # Monthly ticket filter
 - [x] Filter Users ticket counts and matching CSV/PDF exports by invoice month without changing balances.
 - [x] Verify month boundaries, totals, and the signed-in Users/export flow (November: 3,926 tickets; CSV/PDF and All months reset checked).
