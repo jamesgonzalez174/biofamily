@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { profileQuery, memberSettingsQuery } from "@/lib/member-queries";
 import { useQuery } from "@tanstack/react-query";
-import { Sparkles, TrendingUp, Gift, ArrowRight, Ticket, Award, Package, History, ChevronRight } from "lucide-react";
+import { Sparkles, TrendingUp, Gift, ArrowRight, Ticket, Award, Package, History, ChevronRight, ArrowUpRight } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { StatusBar } from "@/components/StatusBar";
 import { PharmacyBanner } from "@/components/PharmacyBanner";
@@ -55,14 +55,14 @@ function Dashboard() {
 
   return (
     <AppShell>
-      <div className="space-y-8">
-        {/* Header */}
-        <header className="flex flex-wrap items-end justify-between gap-4">
+      <div className="mx-auto max-w-7xl space-y-6">
+        <header className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-center">
           <div className="min-w-0">
-            <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">Member dashboard</p>
-            <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight md:text-3xl">
-              {profile?.full_name || user?.email}
-            </h1>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Your rewards, at a glance</p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight md:text-4xl">My dashboard</h1>
+            <p className="mt-2 break-words text-sm text-muted-foreground">
+              Welcome back, <span className="font-medium text-foreground">{profile?.full_name || user?.email}</span>. Make every purchase more rewarding.
+            </p>
           </div>
           <StatusBar />
         </header>
@@ -70,96 +70,64 @@ function Dashboard() {
         <PharmacyBanner />
         <PointsExpiryBanner />
 
-        {/* Balance + tier */}
-        <section className="grid gap-4 lg:grid-cols-3">
-          <div className="relative overflow-hidden rounded-3xl bg-gradient-hero p-7 text-primary-foreground shadow-glow lg:col-span-2">
-            <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
-            <div className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
-            <div className="relative">
-              <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em] opacity-80">
-                <Sparkles className="h-3.5 w-3.5" /> Available balance
+        <section aria-label="Rewards overview" className="grid gap-5 lg:grid-cols-3">
+          <div className="relative isolate overflow-hidden rounded-3xl bg-gradient-hero p-6 text-primary-foreground shadow-soft sm:p-8 lg:col-span-2">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 -z-10 h-80 w-80 rounded-full border-[40px] border-primary-foreground/10" />
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 right-16 -z-10 h-80 w-80 rounded-full border-[40px] border-primary-foreground/10" />
+            <div className="flex items-center justify-between gap-3">
+              <div className="inline-flex items-center gap-2 text-sm font-medium">
+                <Sparkles className="h-4 w-4" /> Available balance
               </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                <div className="text-5xl font-bold tabular-nums md:text-6xl">{balance.toLocaleString()}</div>
-                <div className="text-sm opacity-80">points</div>
+              <span className="rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-3 py-1 text-xs font-medium">Biomed Family</span>
+            </div>
+            <div className="mt-6 flex flex-wrap items-baseline gap-3">
+              <div className="text-6xl font-semibold tracking-tight tabular-nums sm:text-7xl">{balance.toLocaleString()}</div>
+              <div className="text-sm font-medium opacity-90">points</div>
+            </div>
+            <p className="mt-2 text-sm opacity-90">A little closer to your next reward.</p>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link to="/catalog" className="inline-flex items-center gap-2 rounded-xl bg-primary-foreground px-5 py-3 text-sm font-semibold text-primary shadow-sm transition hover:bg-primary-foreground/90">
+                <Gift className="h-4 w-4" /> Claim a prize <ArrowUpRight className="h-4 w-4" />
+              </Link>
+              <Link to="/products" className="inline-flex items-center gap-2 rounded-xl border border-primary-foreground/30 px-5 py-3 text-sm font-medium transition hover:bg-primary-foreground/10">
+                <Package className="h-4 w-4" /> Earn points
+              </Link>
+            </div>
+            <div className="mt-8 border-t border-primary-foreground/25 pt-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="inline-flex items-center gap-2 font-semibold"><Award className="h-4 w-4" /> {tier.current.name} tier</span>
+                <span className="opacity-90">{tier.next ? `${tier.toNext.toLocaleString()} pts to ${tier.next.name}` : "Top tier reached"}</span>
               </div>
-
-              <div className="mt-7 rounded-2xl bg-white/10 p-4 backdrop-blur-sm">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-medium">
-                    <Award className="h-3.5 w-3.5" /> {tier.current.name} tier
-                  </span>
-                  <span className="opacity-90">
-                    {tier.next ? `${tier.toNext.toLocaleString()} pts to ${tier.next.name}` : "Top tier reached"}
-                  </span>
-                </div>
-                <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/25">
-                  <div className="h-full rounded-full bg-white transition-all duration-700" style={{ width: `${tier.progress}%` }} />
-                </div>
-              </div>
-
-              <div className="mt-6 flex flex-wrap gap-2.5">
-                <Link
-                  to="/catalog"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-white/95 px-4 py-2.5 text-sm font-semibold text-primary shadow-soft transition hover:bg-white"
-                >
-                  <Gift className="h-4 w-4" /> Claim a prize
-                </Link>
-                <Link
-                  to="/products"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/30 px-4 py-2.5 text-sm font-medium transition hover:bg-white/15"
-                >
-                  <Package className="h-4 w-4" /> Earn points
-                </Link>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-primary-foreground/25">
+                <div className="h-full rounded-full bg-primary-foreground" style={{ width: `${tier.progress}%` }} />
               </div>
             </div>
           </div>
 
-          <div className="grid gap-4">
-            <StatCard
-              icon={TrendingUp}
-              label="Lifetime points"
-              value={lifetime.toLocaleString()}
-              hint="Total earned to date"
-            />
-            <StatCard
-              icon={Gift}
-              label="Prizes in reach"
-              value={String(affordable)}
-              hint="Featured prizes you can afford"
-              to="/catalog"
-            />
-            {ticketsEnabled ? (
-              <StatCard
-                icon={Ticket}
-                label="Tickets"
-                value={tickets.toLocaleString()}
-                hint="1% of each invoice total, split across your pharmacy"
-              />
-            ) : (
-              <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-                    <Ticket className="h-3.5 w-3.5" /> Tickets
-                  </div>
-                  <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
-                    Coming soon
-                  </span>
-                </div>
-                <div className="mt-2 text-3xl font-bold tabular-nums text-muted-foreground">—</div>
-                <p className="mt-1 text-xs text-muted-foreground">Earn entries for bigger prize draws.</p>
-              </div>
-            )}
-
-
+          <div className="relative flex flex-col overflow-hidden rounded-3xl border border-primary/20 bg-card p-6 shadow-soft sm:p-8">
+            <div className="flex items-center justify-between gap-3">
+              <span className="grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary"><Ticket className="h-6 w-6" /></span>
+              <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-medium text-primary">{ticketsEnabled ? "Prize draws" : "Coming soon"}</span>
+            </div>
+            <h2 className="mt-6 text-sm font-medium text-muted-foreground">Your tickets</h2>
+            <div className="mt-2 text-6xl font-semibold tracking-tight tabular-nums">{ticketsEnabled ? tickets.toLocaleString() : "—"}</div>
+            <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted-foreground">{ticketsEnabled ? "Your entries for bigger prize draws. Every ticket is another chance." : "More ways to be rewarded. Ticket entries for bigger prize draws are coming soon."}</p>
+            <div className="mt-6 border-t border-dashed border-border pt-5 lg:mt-auto">
+              <p className="text-xs leading-relaxed text-muted-foreground">{ticketsEnabled ? "Tickets credited to your account are shown here." : "Your tickets will appear here when enabled."}</p>
+            </div>
           </div>
         </section>
 
+        <section aria-label="Membership summary" className="grid gap-4 sm:grid-cols-2">
+          <StatCard icon={TrendingUp} label="Lifetime points" value={lifetime.toLocaleString()} hint="Total earned to date" />
+          <StatCard icon={Gift} label="Prizes in reach" value={String(affordable)} hint="Featured prizes you can afford" to="/catalog" />
+        </section>
+
         {/* Activity + prizes */}
-        <section className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-2xl border border-border bg-card shadow-soft">
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
-              <h2 className="inline-flex items-center gap-2 text-sm font-semibold">
+        <section className="grid items-start gap-5 lg:grid-cols-2">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
+            <div className="flex items-center justify-between border-b border-border px-6 py-5">
+              <h2 className="inline-flex items-center gap-2 text-base font-semibold">
                 <History className="h-4 w-4 text-primary" /> Recent activity
               </h2>
               <Link to="/history" className="inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground hover:text-foreground">
@@ -168,13 +136,16 @@ function Dashboard() {
             </div>
             <ul className="divide-y divide-border">
               {(ledger ?? []).length === 0 && (
-                <li className="px-5 py-8 text-center text-sm text-muted-foreground">
-                  No activity yet. Purchases will appear here once points are credited.
+                <li className="px-6 py-10 text-center">
+                  <History className="mx-auto mb-3 h-7 w-7 text-muted-foreground/60" />
+                  <p className="text-sm font-medium">Your rewards journey starts here</p>
+                  <p className="mx-auto mt-2 max-w-xs text-xs leading-relaxed text-muted-foreground">No activity yet. Purchases will appear here once points are credited.</p>
                 </li>
               )}
               {ledger?.map((l) => (
-                <li key={l.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
-                  <div className="min-w-0">
+                <li key={l.id} className="flex items-center gap-3 px-6 py-4">
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"><History className="h-4 w-4" /></span>
+                  <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">{l.reason}</div>
                     <div className="text-xs text-muted-foreground">{new Date(l.created_at).toLocaleDateString()}</div>
                   </div>
@@ -190,9 +161,9 @@ function Dashboard() {
             </ul>
           </div>
 
-          <div className="rounded-2xl border border-border bg-card shadow-soft">
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
-              <h2 className="inline-flex items-center gap-2 text-sm font-semibold">
+          <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
+            <div className="flex items-center justify-between border-b border-border px-6 py-5">
+              <h2 className="inline-flex items-center gap-2 text-base font-semibold">
                 <Gift className="h-4 w-4 text-primary" /> Featured prizes
               </h2>
               <Link to="/catalog" className="inline-flex items-center gap-0.5 text-xs font-medium text-muted-foreground hover:text-foreground">
@@ -207,10 +178,10 @@ function Dashboard() {
                 const can = balance >= p.point_cost;
                 const pct = Math.min(100, (balance / Math.max(1, p.point_cost)) * 100);
                 return (
-                  <li key={p.id} className="flex items-center gap-3 px-5 py-3.5">
+                  <li key={p.id} className="flex items-center gap-3 px-6 py-4">
                     <div className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-xl bg-muted">
                       {p.image_url ? (
-                        <img src={p.image_url} alt={p.name} loading="lazy" className="h-full w-full object-cover" />
+                        <img src={p.image_url} alt={p.name} width={48} height={48} loading="lazy" className="h-full w-full object-cover" />
                       ) : (
                         <Gift className="h-5 w-5 text-muted-foreground" />
                       )}
@@ -233,7 +204,7 @@ function Dashboard() {
                 );
               })}
             </ul>
-            <div className="border-t border-border px-5 py-3.5">
+            <div className="border-t border-border px-6 py-4">
               <Link to="/catalog" className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline">
                 Browse full catalog <ArrowRight className="h-4 w-4" />
               </Link>
@@ -260,18 +231,21 @@ function StatCard({
 }) {
   const body = (
     <>
-      <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
-        <Icon className="h-3.5 w-3.5 text-primary" /> {label}
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/8 text-primary"><Icon className="h-5 w-5" /></span>
+      <div className="min-w-0 flex-1">
+        <div className="text-xs font-medium text-muted-foreground">{label}</div>
+        <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{value}</div>
+        <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
       </div>
-      <div className="mt-2 text-3xl font-bold tabular-nums">{value}</div>
-      <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+      {to && <ArrowUpRight className="h-5 w-5 shrink-0 text-muted-foreground" />}
     </>
   );
+  const classes = "flex items-center gap-4 rounded-2xl border border-border bg-card p-5 shadow-soft";
   return to ? (
-    <Link to={to} className="block rounded-2xl border border-border bg-gradient-card p-5 shadow-soft transition hover:shadow-glow">
+    <Link to={to} className={`${classes} transition hover:border-primary/40 hover:bg-primary/5`}>
       {body}
     </Link>
   ) : (
-    <div className="rounded-2xl border border-border bg-gradient-card p-5 shadow-soft">{body}</div>
+    <div className={classes}>{body}</div>
   );
 }
