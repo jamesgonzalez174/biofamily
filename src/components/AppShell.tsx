@@ -74,9 +74,9 @@ function ShellFrame({ children, admin }: { children: ReactNode; admin: boolean }
     exact ? loc.pathname === to : loc.pathname === to || loc.pathname.startsWith(to + "/");
 
   const sidebarInner = (
-    <div className="flex h-full flex-col bg-gradient-to-b from-primary/15 via-primary/5 to-primary-glow/10">
+    <div className="flex h-full flex-col bg-sidebar">
       <Link to={admin ? "/admin" : "/dashboard"} className="flex items-center gap-2 px-5 py-5">
-        <div className="grid h-9 w-9 place-items-center rounded-xl bg-gradient-primary shadow-glow">
+        <div className="grid h-9 w-9 place-items-center rounded-xl bg-primary shadow-sm">
           <Sparkles className="h-4 w-4 text-primary-foreground" />
         </div>
         <span className="font-semibold tracking-tight leading-tight whitespace-pre-line">
@@ -94,7 +94,7 @@ function ShellFrame({ children, admin }: { children: ReactNode; admin: boolean }
               onClick={() => setOpen(false)}
               className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                 active
-                  ? "bg-gradient-primary text-primary-foreground shadow-glow"
+                  ? "bg-primary text-primary-foreground shadow-sm"
                   : "text-foreground/70 hover:bg-foreground/10 hover:text-foreground"
               }`}
             >
@@ -141,7 +141,7 @@ function ShellFrame({ children, admin }: { children: ReactNode; admin: boolean }
       {/* Mobile header */}
       <header className="sticky top-0 z-40 flex items-center border-b border-border bg-background/80 px-4 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-3 backdrop-blur md:hidden">
         <Link to={admin ? "/admin" : "/dashboard"} className="flex items-center gap-2 min-w-0">
-          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gradient-primary shadow-glow">
+          <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary shadow-sm">
             <Sparkles className="h-4 w-4 text-primary-foreground" />
           </div>
           <span className="truncate font-semibold tracking-tight whitespace-pre-line">

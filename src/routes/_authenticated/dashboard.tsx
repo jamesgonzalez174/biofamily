@@ -71,14 +71,14 @@ function Dashboard() {
         <PointsExpiryBanner />
 
         <section aria-label="Rewards overview" className="grid gap-5 lg:grid-cols-3">
-          <div className="relative isolate overflow-hidden rounded-3xl bg-gradient-hero p-6 text-primary-foreground shadow-soft sm:p-8 lg:col-span-2">
-            <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 -z-10 h-80 w-80 rounded-full border-[40px] border-primary-foreground/10" />
-            <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 right-16 -z-10 h-80 w-80 rounded-full border-[40px] border-primary-foreground/10" />
+          <div className="relative isolate overflow-hidden rounded-3xl bg-gradient-hero p-6 text-balance-foreground shadow-soft sm:p-8 lg:col-span-2">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-28 -z-10 h-80 w-80 rounded-full border-[40px] border-balance-foreground/5" />
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 right-16 -z-10 h-80 w-80 rounded-full border-[40px] border-balance-foreground/5" />
             <div className="flex items-center justify-between gap-3">
               <div className="inline-flex items-center gap-2 text-sm font-medium">
                 <Sparkles className="h-4 w-4" /> Available balance
               </div>
-              <span className="rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-3 py-1 text-xs font-medium">Biomed Family</span>
+              <span className="rounded-full border border-balance-foreground/25 bg-balance-foreground/10 px-3 py-1 text-xs font-medium">Biomed Family</span>
             </div>
             <div className="mt-6 flex flex-wrap items-baseline gap-3">
               <div className="text-6xl font-semibold tracking-tight tabular-nums sm:text-7xl">{balance.toLocaleString()}</div>
@@ -86,20 +86,20 @@ function Dashboard() {
             </div>
             <p className="mt-2 text-sm opacity-90">A little closer to your next reward.</p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link to="/catalog" className="inline-flex items-center gap-2 rounded-xl bg-primary-foreground px-5 py-3 text-sm font-semibold text-primary shadow-sm transition hover:bg-primary-foreground/90">
+              <Link to="/catalog" className="inline-flex items-center gap-2 rounded-xl bg-balance-foreground px-5 py-3 text-sm font-semibold text-primary shadow-sm transition hover:bg-balance-foreground/90">
                 <Gift className="h-4 w-4" /> Claim a prize <ArrowUpRight className="h-4 w-4" />
               </Link>
-              <Link to="/products" className="inline-flex items-center gap-2 rounded-xl border border-primary-foreground/30 px-5 py-3 text-sm font-medium transition hover:bg-primary-foreground/10">
+              <Link to="/products" className="inline-flex items-center gap-2 rounded-xl border border-balance-foreground/30 px-5 py-3 text-sm font-medium transition hover:bg-balance-foreground/10">
                 <Package className="h-4 w-4" /> Earn points
               </Link>
             </div>
-            <div className="mt-8 border-t border-primary-foreground/25 pt-5">
+            <div className="mt-8 border-t border-balance-foreground/25 pt-5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="inline-flex items-center gap-2 font-semibold"><Award className="h-4 w-4" /> {tier.current.name} tier</span>
                 <span className="opacity-90">{tier.next ? `${tier.toNext.toLocaleString()} pts to ${tier.next.name}` : "Top tier reached"}</span>
               </div>
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-primary-foreground/25">
-                <div className="h-full rounded-full bg-primary-foreground" style={{ width: `${tier.progress}%` }} />
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-balance-foreground/25">
+                <div className="h-full rounded-full bg-balance-foreground" style={{ width: `${tier.progress}%` }} />
               </div>
             </div>
           </div>
