@@ -40,7 +40,7 @@ const ACTION_TONES: Record<string, string> = {
   adjust_points: "bg-primary/10 text-primary",
   grant_role: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
   revoke_role: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  pharmacy_points: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+  pharmacy_points: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
   delete_user: "bg-destructive/10 text-destructive",
   bulk_import_points: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
   prize_create: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
@@ -50,7 +50,7 @@ const ACTION_TONES: Record<string, string> = {
   sku_update: "bg-primary/10 text-primary",
   sku_delete: "bg-destructive/10 text-destructive",
   settings_update: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-  fulfillment_update: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
+  fulfillment_update: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
   email_retry: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
 };
 

@@ -1,8 +1,8 @@
 export const TIERS = [
   { name: "Bronze", min: 0, color: "oklch(0.65 0.10 60)" },
-  { name: "Silver", min: 500, color: "oklch(0.75 0.02 255)" },
+  { name: "Silver", min: 500, color: "oklch(0.75 0.02 250)" },
   { name: "Gold", min: 2000, color: "oklch(0.78 0.16 75)" },
-  { name: "Platinum", min: 5000, color: "oklch(0.55 0.22 255)" },
+  { name: "Platinum", min: 5000, color: "oklch(0.60 0.20 235)" },
 ] as const;
 
 export function tierFor(lifetime: number) {

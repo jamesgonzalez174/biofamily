@@ -95,18 +95,18 @@ const container = { padding: '24px', maxWidth: '560px' }
 const h1 = { color: '#111827', fontSize: '24px', margin: '0 0 16px' }
 const text = { color: '#374151', fontSize: '15px', lineHeight: '24px', margin: '0 0 12px' }
 const box = {
-  backgroundColor: '#eff6ff',
-  border: '1px solid #bfdbfe',
+  backgroundColor: '#f0f9ff',
+  border: '1px solid #bae6fd',
   borderRadius: '12px',
   padding: '16px',
   margin: '16px 0',
   textAlign: 'center' as const,
 }
 const label = {
-  color: '#1d4ed8', fontSize: '12px', textTransform: 'uppercase' as const,
+  color: '#0284c7', fontSize: '12px', textTransform: 'uppercase' as const,
   letterSpacing: '0.06em', margin: '0 0 4px',
 }
-const big = { color: '#1e3a8a', fontSize: '32px', fontWeight: 700, margin: '0' }
+const big = { color: '#0c4a6e', fontSize: '32px', fontWeight: 700, margin: '0' }
 const tableBox = {
   border: '1px solid #e5e7eb',
   borderRadius: '12px',
@@ -125,7 +125,7 @@ const cellRight = {
 const cellLeftBold = { ...cellLeft, fontWeight: 700, color: '#111827' }
 const cellRightBold = { ...cellRight, fontWeight: 700, color: '#111827' }
 const button = {
-  backgroundColor: '#1d4ed8', color: '#ffffff', padding: '12px 22px',
+  backgroundColor: '#0284c7', color: '#ffffff', padding: '12px 22px',
   borderRadius: '10px', textDecoration: 'none', display: 'inline-block',
   fontSize: '14px', fontWeight: 600, marginTop: '8px',
 }
