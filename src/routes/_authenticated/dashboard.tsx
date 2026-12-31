@@ -86,7 +86,7 @@ function Dashboard() {
             </div>
             <p className="mt-2 text-sm opacity-90">A little closer to your next reward.</p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link to="/catalog" className="inline-flex items-center gap-2 rounded-xl bg-balance-foreground px-5 py-3 text-sm font-semibold text-primary shadow-sm transition hover:bg-balance-foreground/90">
+              <Link to="/catalog" className="inline-flex items-center gap-2 rounded-xl bg-balance-foreground px-5 py-3 text-sm font-semibold text-balance-button-foreground shadow-sm transition hover:bg-balance-foreground/90">
                 <Gift className="h-4 w-4" /> Claim a prize <ArrowUpRight className="h-4 w-4" />
               </Link>
               <Link to="/products" className="inline-flex items-center gap-2 rounded-xl border border-balance-foreground/30 px-5 py-3 text-sm font-medium transition hover:bg-balance-foreground/10">
