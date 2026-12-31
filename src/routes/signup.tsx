@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 import { AuthScene } from "@/components/AuthScene";
 import { getAuthEmailRedirectUrl } from "@/lib/auth-email";
+import { fullNameFromSignup, signupSchema } from "@/lib/signup-validation";
 
 
 function safeNext(n: unknown): string | null {
@@ -47,7 +48,8 @@ function SignupPage() {
   const navigate = useNavigate();
   const { next } = Route.useSearch();
   const nextSafe = safeNext(next);
-  const [fullName, setFullName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -55,24 +57,30 @@ function SignupPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password.length < 6) return toast.error("Password must be at least 6 characters.");
-    const phoneDigits = phone.replace(/\D/g, "");
-    if (phoneDigits.length < 7) return toast.error("A valid phone number is required.");
+    const parsed = signupSchema.safeParse({ firstName, lastName, email, phone, password });
+    if (!parsed.success) {
+      return toast.error(parsed.error.issues[0]?.message ?? "Please complete all required fields.");
+    }
     setLoading(true);
 
     const emailRedirect = nextSafe
       ? `${window.location.origin}${nextSafe}`
       : getAuthEmailRedirectUrl();
-    const { error } = await supabase.auth.signUp({
-      email, password,
+    const { data, error } = await supabase.auth.signUp({
+      email: parsed.data.email.toLowerCase(), password: parsed.data.password,
       options: {
         data: {
-          full_name: fullName, phone: phone.trim(),
+          full_name: fullNameFromSignup(parsed.data.firstName, parsed.data.lastName),
+          phone: parsed.data.phone,
         },
         emailRedirectTo: emailRedirect,
       },
     });
     if (error) { setLoading(false); return toast.error(error.message); }
+    if (data.user?.identities?.length === 0) {
+      setLoading(false);
+      return toast.error("An account with this email already exists. Try signing in instead.");
+    }
     setLoading(false);
     toast.success("Welcome! Your account is ready.");
     if (nextSafe) { window.location.href = nextSafe; return; }
@@ -106,7 +114,10 @@ function SignupPage() {
         <h1 className="auth-pop text-2xl font-semibold tracking-tight">Create account</h1>
         <p className="mt-1 text-sm text-muted-foreground">Start earning points on every purchase. You'll choose your pharmacy after signing in.</p>
         <form onSubmit={submit} className="auth-pop-sm mt-6 space-y-4">
-          <Field label="Full name" value={fullName} onChange={setFullName} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="First name" value={firstName} onChange={setFirstName} required />
+            <Field label="Last name" value={lastName} onChange={setLastName} required />
+          </div>
           <Field label="Email" type="email" value={email} onChange={setEmail} required />
           <Field label="Phone number" type="tel" value={phone} onChange={setPhone} required pattern="[\d\s()+\-]{7,}" title="Enter at least 7 digits" placeholder="e.g. +1 809 555 0100" />
           <Field label="Password" type="password" value={password} onChange={setPassword} required />

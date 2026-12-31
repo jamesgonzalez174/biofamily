@@ -148,6 +148,13 @@
       "when": 1798565856303,
       "tag": "0020_fix_recursive_profile_update_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798744883409,
+      "tag": "0021_enforce_signup_identity_requirements",
+      "breakpoints": true
     }
   ]
 }
